@@ -7,7 +7,9 @@ import sys
 if sys.platform.startswith("win"):
     asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
 
-genai.configure(api_key="AIzaSyCODQ18LiMDwk4Ugb9xADtgd-382qTA1hE")
+# genai.configure(api_key="AIzaSyCODQ18LiMDwk4Ugb9xADtgd-382qTA1hE")
+genai.configure(api_key="AIzaSyAjUlnBNR6og84-rjLMF4d8b2udEyFw6k0")
+
 model = genai.GenerativeModel("gemini-2.5-flash")
 
 
@@ -39,8 +41,14 @@ async def get_llm_plan(goal, page_context, current_url):
         The user's goal: "{goal}"
         Here’s a simplified snapshot of the page: {json.dumps(page_context, indent=2)}
         Generate a structured JSON plan using actions ["click", "type", "press", "navigate", "wait", "extract"].
-        Return ONLY valid JSON.
-    """
+        Return ONLY valid JSON, no Markdown, no commentary.
+        Example output:
+        [
+        {{"action": "type", "selector": "input[name='q']", "value": "wireless mouse"}},
+        {{"action": "press", "selector": "input[name='q']", "key": "Enter"}},
+        {{"action": "wait", "selector": "div.results"}}
+        ]
+        """
     try:
         response = model.generate_content(prompt)
         text = (response.text or "").strip()
@@ -61,7 +69,9 @@ async def get_llm_plan(goal, page_context, current_url):
         return []
 
 
-async def execute_plan(page, plan):
+async def execute_plan(page, plan, flag):
+    extracted_data = []
+    print(plan)
     for step in plan:
         try:
             action = step.get("action")
@@ -69,7 +79,7 @@ async def execute_plan(page, plan):
             value = step.get("value")
 
             if action == "navigate":
-                await page.goto(value, timeout=60000)
+                await page.goto(step.get("url"), timeout=60000)
             elif action == "click":
                 await page.click(selector, timeout=5000)
             elif action == "type":
@@ -79,14 +89,28 @@ async def execute_plan(page, plan):
             elif action == "wait":
                 await page.wait_for_selector(selector, timeout=15000)
             elif action == "extract":
-                el = await page.query_selector(selector)
-                if el:
-                    print("Extracted:", (await el.text_content()).strip())
+                elements = await page.query_selector_all(selector)
+                for el in elements:
+                    prop = step.get("property", "textContent")
+                    text = await el.evaluate(f"el => el.{prop}")
+                    # text = text.strip() if text else ""
+                    if(text):
+                        print("Extracted:", text)
+                        extracted_data.append(text)
+                        flag = True
+                        break
         except Exception as e:
             print("Step failed:", step, e)
+        if(flag):
+            break
+    
+    return extracted_data, flag
+
 
 
 async def run_automation(url, goal):
+    extracted_all = []
+    flag = False
     try:
         async with async_playwright() as p:
             print("Launching browser...")
@@ -103,6 +127,8 @@ async def run_automation(url, goal):
                 pass
 
             while True:
+                if(flag):
+                    break
                 context = await extract_page_context(page)
                 plan = await get_llm_plan(goal, context, page.url)
 
@@ -110,16 +136,18 @@ async def run_automation(url, goal):
                     print("Task complete or no plan returned.")
                     break
 
-                await execute_plan(page, plan)
-                
+                extracted, flag = await execute_plan(page, plan, flag)
+                extracted_all.extend(extracted)
 
             await browser.close()
             print("Task completed successfully!")
+            print({"status": "success", "extracted": extracted_all})
+        return {"status": "success", "extracted": extracted_all}
 
     except PlaywrightTimeoutError:
-        print("Error: Page load timed out.")
+        return {"status": "error", "message": "Page load timed out"}
     except Exception as e:
-        print(f"Unexpected error: {e}")
+        return {"status": "error", "message": str(e)}
 
 
 async def run_automation_wrapper(url, goal):

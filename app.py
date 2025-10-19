@@ -28,6 +28,5 @@ async def run_task(request: Request):
     if not url or not goal:
         return {"error": "Please provide both 'url' and 'goal'."}
     
-    result = {}
     result = await run_automation_wrapper(url, goal)
     return result
