@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Web Automation Tool</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 flex items-center justify-center h-screen">
+
+  <div class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-lg text-center">
+    <h1 class="text-2xl font-semibold mb-4 text-gray-800">🌐 AI Web Automation Tool</h1>
+
+    <form id="automationForm" class="space-y-4">
+      <input id="urlInput" type="url" placeholder="Enter website URL"
+             class="w-full px-4 py-2 border rounded-lg focus:ring focus:ring-blue-200" required>
+
+      <textarea id="goalInput" rows="3" placeholder="Enter your goal (e.g. 'Search for AI history')"
+                class="w-full px-4 py-2 border rounded-lg focus:ring focus:ring-blue-200" required></textarea>
+
+      <button type="submit"
+              class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+        🚀 Run Automation
+      </button>
+    </form>
+
+    <div id="output" class="mt-6 text-left text-gray-700 whitespace-pre-wrap"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("automationForm");
+    const output = document.getElementById("output");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const url = document.getElementById("urlInput").value;
+      const goal = document.getElementById("goalInput").value;
+
+      output.textContent = "⏳ Running automation... please wait.";
+
+      try {
+        const response = await fetch("/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, goal })
+        });
+
+        const data = await response.json();
+        output.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        output.textContent = "❌ Error: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
