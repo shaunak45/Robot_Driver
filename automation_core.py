@@ -4,6 +4,12 @@ import google.generativeai as genai
 from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeoutError
 import sys
 import logging
+import os
+from dotenv import load_dotenv
+
+# Load variables from .env
+load_dotenv()
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -15,8 +21,7 @@ logger = logging.getLogger(__name__)
 if sys.platform.startswith("win"):
     asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
 
-# genai.configure(api_key="AIzaSyCODQ18LiMDwk4Ugb9xADtgd-382qTA1hE")
-genai.configure(api_key="AIzaSyAjUlnBNR6og84-rjLMF4d8b2udEyFw6k0")
+genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 model = genai.GenerativeModel("gemini-2.5-flash")
 
