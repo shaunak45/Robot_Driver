@@ -34,3 +34,11 @@ GOOGLE_API_KEY="API_KEY"
 ```bash
 uvicorn app:app --reload
 ```
+---
+
+## Live Deployment
+
+**Deployed on Google Cloud Run:**  
+[https://robot-driver-356335155071.us-central1.run.app/](https://robot-driver-356335155071.us-central1.run.app/)
+
+---
